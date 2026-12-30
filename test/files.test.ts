@@ -1,13 +1,15 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import {
+import fs, {
   mkdtempSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
   readFileSync,
   readdirSync,
 } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { create, load, filtered, write } from "../src/files.ts";
@@ -78,6 +80,67 @@ test("media requires explicit approval even with a legacy allowlist", (t) => {
   const copy = load(edition);
   assert.doesNotMatch(JSON.stringify(copy.graph), /secret/);
   assert.equal(readFileSync(copy.files.get("photo")!, "utf8"), "fictional");
+});
+test("the open site shows every edit and reads only the records that changed", async (t) => {
+  const { root } = fixture(t);
+  const host = "127.0.0.1:8820",
+    ana = join(root, "people", "a.json"),
+    before = new Date(Date.now() - 60000);
+  for (const k of ["people", "notes", "media"])
+    for (const file of readdirSync(join(root, k)))
+      utimesSync(join(root, k, file), before, before);
+  const app = application(root, "serve", "http://" + host);
+  const get = (path: string) => app.request(path, { headers: { host } });
+  const names = async () =>
+    (await (await get("/api/tree")).json()).graph.people.map(
+      (p: { name: string }) => p.name,
+    );
+  const reading = t.mock.method(fs, "readFileSync");
+  syncBuiltinESMExports();
+  t.after(() => {
+    reading.mock.restore();
+    syncBuiltinESMExports();
+  });
+  const records = () => {
+    const read = reading.mock.calls
+      .map((c) => String(c.arguments[0]))
+      .filter((f) => f.endsWith(".json") && !f.endsWith("family.json"));
+    reading.mock.resetCalls();
+    return read;
+  };
+  assert.deepEqual(await names(), ["Ana", "secret unknown", "secret living"]);
+  assert.deepEqual(records(), []);
+  // A picture comes from the records the page was drawn from.
+  assert.equal(await (await get("/api/file/photo")).text(), "fictional");
+  assert.deepEqual(records(), []);
+  // An edit of the same length still shows on the next visit.
+  const text = readFileSync(ana, "utf8");
+  writeFileSync(ana, text.replace('"Ana"', '"Eva"'));
+  records();
+  assert.deepEqual(await names(), ["Eva", "secret unknown", "secret living"]);
+  assert.deepEqual(records(), [ana]);
+  // So do a second edit right after it, a new record and a removed one.
+  writeFileSync(ana, text.replace('"Ana"', '"Ida"'));
+  rmSync(join(root, "people", "b.json"));
+  write(join(root, "people", "d.json"), { id: "d", name: "Dan" });
+  assert.deepEqual(await names(), ["Ida", "secret living", "Dan"]);
+  // A picture added after the page was drawn is found without reopening it.
+  assert.equal((await get("/api/file/later")).status, 404);
+  write(join(root, "documents", "later", "later.jpg"), "later");
+  write(join(root, "media", "later.json"), {
+    id: "later",
+    caption: "Later",
+    people: ["a"],
+    filename: "later.jpg",
+  });
+  assert.equal(await (await get("/api/file/later")).text(), "later");
+  // A picture that was taken away is not served, and neither is a broken archive.
+  rmSync(join(root, "documents", "photo", "secret.jpg"));
+  assert.equal((await get("/api/file/photo")).status, 404);
+  writeFileSync(ana, "{");
+  const broken = await get("/api/tree");
+  assert.equal(broken.status, 400);
+  assert.match(await broken.text(), /Invalid JSON/);
 });
 test("password gate, host and origin checks, privacy, reviewed contributions and logout", async (t) => {
   const { root, edition } = fixture(t);

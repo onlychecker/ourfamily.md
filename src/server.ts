@@ -22,6 +22,7 @@ import {
   write,
   types,
   settings,
+  type Kept,
 } from "./files.ts";
 import { answer, chatInput } from "./chat.ts";
 import { key } from "./study.ts";
@@ -77,6 +78,7 @@ export function application(
   );
   const asks = quota(max, 3600000);
   const cookie = "family_session";
+  const kept: Kept = new Map();
   const ready = () => {
     if (sample)
       return {
@@ -97,7 +99,7 @@ export function application(
           site: { contributions: false },
         }),
       };
-    const a = load(root);
+    const a = load(root, kept);
     const graph = hosted ? filtered(a) : a.graph;
     // Send the display graph only. Research logs always stay off the wire.
     const { study, ...records } = graph;
@@ -122,8 +124,8 @@ export function application(
       release.graph.people.length,
       "No published people. Set published to true on reviewed records.",
     );
-  const current = () => release || ready();
-  if (!hosted) current();
+  let shown = release || ready();
+  const current = () => release || (shown = ready());
   const u = new URL(origin);
   app.use("*", async (c, next) => {
     if (c.req.header("Host") !== u.host) return c.text("Unknown host", 403);
@@ -189,10 +191,14 @@ export function application(
     return c.json({ graph, site: config.site, attached, mode, ai, web });
   });
   app.get("/api/file/:id", async (c) => {
-    const { attached, files } = current(),
-      id = c.req.param("id");
-    if (!attached.includes(id)) return c.notFound();
-    const path = regular(files.get(id)!);
+    const id = c.req.param("id");
+    // A page asks for all its pictures at once. Find them in the records it was
+    // drawn from, and look at the disk again only when one is not there.
+    let view = shown;
+    if (!view.attached.includes(id) || !existsSync(view.files.get(id)!))
+      view = current();
+    if (!view.attached.includes(id)) return c.notFound();
+    const path = regular(view.files.get(id)!);
     const type = types[extname(path).toLowerCase()];
     if (c.req.query("preview") === "1") {
       if (!type?.startsWith("image/")) return c.notFound();
@@ -250,7 +256,7 @@ export function application(
     try {
       return c.json({
         chunks: await answer(
-          release?.graph ?? filtered(load(root)),
+          release?.graph ?? filtered(load(root, kept)),
           b.data,
           env.OPENAI_API_KEY!,
           env.OPENAI_MODEL!,

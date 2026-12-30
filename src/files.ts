@@ -72,15 +72,26 @@ export function directory(path: string) {
   check(lstatSync(path).isDirectory(), "Expected a directory at " + path);
   return path;
 }
-function json(file: string) {
-  const path = regular(file);
-  check(lstatSync(path).size <= 6_000_000, "Oversized record " + path);
+// Record text by path. On a synced drive, reading a file takes several times
+// longer than asking when it last changed.
+export type Kept = Map<string, { stamp: string; text: string }>;
+function record(file: string, kept: Kept) {
+  const stat = lstatSync(file);
+  check(stat.isFile(), "Expected a regular file at " + file);
+  check(stat.size <= 6_000_000, "Oversized record " + file);
+  const stamp = [stat.size, stat.mtimeMs, stat.ctimeMs].join();
   try {
-    return JSON.parse(readFileSync(path, "utf8"));
+    const known = kept.get(file);
+    const text =
+      known?.stamp === stamp ? known.text : readFileSync(file, "utf8");
+    // A file saved a moment ago can change again before the clock moves on.
+    if (Date.now() - stat.mtimeMs > 3000) kept.set(file, { stamp, text });
+    return { row: JSON.parse(text), size: stat.size };
   } catch {
     throw Error("Invalid JSON in " + file);
   }
 }
+const json = (file: string) => record(file, new Map()).row;
 function safeId(id: string) {
   check(
     key.safeParse(id).success &&
@@ -100,7 +111,8 @@ export const types: Record<string, string> = {
   ".m4a": "audio/mp4",
   ".mp4": "audio/mp4",
 };
-export function load(root: string) {
+// Pass the same map again to read only the records that changed in between.
+export function load(root: string, kept: Kept = new Map()) {
   directory(root);
   const config = settings.parse(json(join(root, "family.json")));
   const data: any = {
@@ -127,9 +139,9 @@ export function load(root: string) {
           ")",
       );
       const target = join(path, file);
-      size += lstatSync(target).size;
+      const { row, size: bytes } = record(target, kept);
+      size += bytes;
       check(size <= 12_000_000, "Family files exceed 12 MB before compaction");
-      const row = json(target);
       const r = collections[k].safeParse(row);
       if (!r.success)
         throw Error(
