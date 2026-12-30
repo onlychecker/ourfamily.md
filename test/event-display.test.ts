@@ -157,6 +157,14 @@ test("a conflicting or tentative account remains qualified in a person timeline"
   assert.equal(statusText(eventStatus()), "Unrated");
 });
 
+test("likely ranks between reported and possible", () => {
+  assert.equal(eventStatus("likely", "reported"), "likely");
+  assert.equal(eventStatus("likely", "possible"), "possible");
+  assert.equal(eventStatus("documented", "likely"), "likely");
+  assert.equal(eventStatus("likely", "disputed"), "disputed");
+  assert.equal(statusText("likely"), "likely");
+});
+
 test("only unambiguous routes connect two places", () => {
   const places = new Map(["a", "b", "c"].map((id) => [id, { id, name: id }]));
   const route: Entry = {

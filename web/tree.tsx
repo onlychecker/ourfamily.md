@@ -632,7 +632,7 @@ export function Tree({
                     className={
                       "person" +
                       (id === focus ? " chosen" : "") +
-                      (tentative(p) ? " possible" : "")
+                      (tentative(p) ? (p.status === "likely" ? " likely" : " possible") : "")
                     }
                     data-id={id}
                     onClick={() => pick("person", id)}

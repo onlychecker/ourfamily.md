@@ -109,6 +109,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -329,6 +330,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -598,6 +600,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -813,6 +816,7 @@
               "enum": [
                 "documented",
                 "reported",
+                "likely",
                 "possible",
                 "disputed"
               ]
@@ -922,6 +926,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -1058,6 +1063,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]

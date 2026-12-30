@@ -107,7 +107,9 @@ export function eventStatus(
   account?: Entry["status"],
 ) {
   if (!account) return event;
-  return (["disputed", "possible", "reported", "documented"] as const).find(
+  return (
+    ["disputed", "possible", "likely", "reported", "documented"] as const
+  ).find(
     (s) => s === event || s === account,
   );
 }

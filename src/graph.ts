@@ -15,7 +15,9 @@ const record = {
 const cited = {
   ...record,
   sources: ids.optional(),
-  status: z.enum(["documented", "reported", "possible", "disputed"]).optional(),
+  status: z
+    .enum(["documented", "reported", "likely", "possible", "disputed"])
+    .optional(),
 };
 const name = {
   name: line,

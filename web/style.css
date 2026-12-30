@@ -539,6 +539,11 @@ nav button[aria-current]:after {
   outline: 1.5px dashed #bb8859;
   outline-offset: -1px;
 }
+.person.likely {
+  box-shadow: none;
+  outline: 1.5px dotted #bb8859;
+  outline-offset: -1px;
+}
 button.person:enabled:hover {
   background: color-mix(in srgb, var(--ink) 6%, var(--paper));
 }
@@ -1384,10 +1389,14 @@ summary:hover {
 .person.possible {
   outline: 1px dashed var(--foil);
 }
+.person.likely {
+  outline: 1px dotted var(--foil);
+}
 .person.chosen {
   border-radius: 4px;
 }
 .person.chosen:focus-visible,
+.person.likely:focus-visible,
 .person.possible:focus-visible {
   outline: 2px solid var(--foil);
   outline-offset: 3px;

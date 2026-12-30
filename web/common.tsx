@@ -101,7 +101,9 @@ export function emphasis(text: string) {
   return parts;
 }
 export const tentative = (r: { status?: string }) =>
-  r.status === "possible" || r.status === "disputed";
+  r.status === "likely" ||
+  r.status === "possible" ||
+  r.status === "disputed";
 export function Brand() {
   return (
     <a href="/" className="brand" aria-label={ui("Homepage")}>

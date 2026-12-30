@@ -163,6 +163,7 @@ const hebrew: Record<string, string> = {
   partner: "בן או בת זוג",
   cousin: "בן או בת דוד/ה",
   reported: "לפי עדות",
+  likely: "כמעט ודאי",
   possible: "משוער",
   disputed: "שנוי במחלוקת",
   documented: "מתועד",

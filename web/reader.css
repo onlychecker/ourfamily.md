@@ -199,6 +199,10 @@
   outline: 2px dashed var(--foil);
   box-shadow: none;
 }
+.classicTree .person.likely {
+  outline: 2px dotted var(--foil);
+  box-shadow: none;
+}
 .classicTree .person.chosen {
   background: var(--ink);
   color: var(--paper);
@@ -991,6 +995,9 @@ dialog.detail-media:has(.scanFrame)::backdrop {
 [data-status="reported"] {
   --evidence: #3c5c7c;
 }
+[data-status="likely"] {
+  --evidence: #6b6540;
+}
 [data-status="possible"] {
   --evidence: #825820;
 }
@@ -1002,6 +1009,9 @@ dialog.detail-media:has(.scanFrame)::backdrop {
 }
 .detail-media:has(.scanFrame) [data-status="reported"] {
   --evidence: #b2d1f4;
+}
+.detail-media:has(.scanFrame) [data-status="likely"] {
+  --evidence: #ded3a6;
 }
 .detail-media:has(.scanFrame) [data-status="possible"] {
   --evidence: #edcd94;
