@@ -76,22 +76,38 @@ export const label = (r: Graph["relationships"][number], id: string) =>
           : "Aunt or uncle"
         : r.kind;
 // Records are written by hand in ordinary files, and researchers mark the
-// finding inside a paragraph of reasoning the way they would anywhere else.
-// Render that emphasis instead of showing the asterisks. Bold and italic
-// only, built as elements rather than markup, so nothing in an archive can
-// inject HTML. Text without emphasis is returned unchanged.
-export function emphasis(text: string) {
-  const pattern = /\*\*(?=\S)([^\n]*?\S)\*\*|\*(?=\S)([^*\n]*?\S)\*/g;
+// finding inside a paragraph of reasoning, and cite a scan beside it, the way
+// they would anywhere else. Render that emphasis and those links instead of
+// showing the marks. Bold, italic and web links only, built as elements rather
+// than markup, so nothing in an archive can inject HTML, and only an http(s)
+// address becomes a link. Text without marks is returned unchanged.
+export function emphasis(
+  text: string,
+): string | (string | React.ReactElement)[] {
+  const pattern =
+    /\[([^[\]\n]+)\]\((https?:\/\/[^\s()]+)\)|\*\*(?=\S)([^\n]*?\S)\*\*|\*(?=\S)([^*\n]*?\S)\*/g;
   const parts: (string | React.ReactElement)[] = [];
   let last = 0;
   let found: RegExpExecArray | null;
   while ((found = pattern.exec(text))) {
     if (found.index > last) parts.push(text.slice(last, found.index));
+    const [, title, href, strong, em] = found;
     parts.push(
-      found[1] === undefined ? (
-        <em key={parts.length}>{found[2]}</em>
+      href ? (
+        <a
+          key={parts.length}
+          className="textLink"
+          dir="auto"
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {title}
+        </a>
+      ) : strong ? (
+        <strong key={parts.length}>{emphasis(strong)}</strong>
       ) : (
-        <strong key={parts.length}>{found[1]}</strong>
+        <em key={parts.length}>{em}</em>
       ),
     );
     last = found.index + found[0].length;
@@ -101,9 +117,13 @@ export function emphasis(text: string) {
   return parts;
 }
 export const tentative = (r: { status?: string }) =>
-  r.status === "likely" ||
-  r.status === "possible" ||
-  r.status === "disputed";
+  r.status === "likely" || r.status === "possible" || r.status === "disputed";
+// How far a record falls short of certain, for the places that mark it with a
+// line or a pattern rather than a word: 0 for an established one, 1 for a
+// likely one and 2 for one that is only possible or is disputed. A chain is as
+// doubtful as its weakest link, so take the highest of several.
+export const doubt = (r: { status?: string }) =>
+  !tentative(r) ? 0 : r.status === "likely" ? 1 : 2;
 export function Brand() {
   return (
     <a href="/" className="brand" aria-label={ui("Homepage")}>

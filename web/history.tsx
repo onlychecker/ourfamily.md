@@ -826,7 +826,17 @@ export function Detail({
                     · <bdi>{birthplace.name}</bdi>
                   </>
                 )}
-                {tentative(p) && <> · {ui("Identity uncertain")}</>}
+                {tentative(p) && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    {ui(
+                      p.status === "likely"
+                        ? "Identity likely"
+                        : "Identity uncertain",
+                    )}
+                  </>
+                )}
               </div>
             </div>
             {cover && (
@@ -921,7 +931,7 @@ export function Detail({
                     <small>
                       {[
                         ui(label(r, id)),
-                        tentative(r) ? ui("uncertain") : "",
+                        tentative(r) ? statusText(r.status) : "",
                         r.note,
                       ]
                         .filter(Boolean)

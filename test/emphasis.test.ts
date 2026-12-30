@@ -63,3 +63,33 @@ test("emphasis does not run across a line break", () => {
   const text = "first line *opens\nsecond line closes*";
   assert.equal(emphasis(text), text);
 });
+
+test("a cited scan becomes a link instead of a raw address", () => {
+  const [before, link, after] = emphasis(
+    "פאולו נולד בטריאסטה ([כרך 12, רישום 5](http://example.org/a%20b_1.jpg)).",
+  ) as [string, ReactElement<Record<string, string>>, string];
+  assert.equal(before, "פאולו נולד בטריאסטה (");
+  assert.equal(link.type, "a");
+  assert.equal(link.props.children, "כרך 12, רישום 5");
+  assert.equal(link.props.href, "http://example.org/a%20b_1.jpg");
+  assert.equal(link.props.rel, "noreferrer");
+  assert.equal(after, ").");
+});
+
+test("a link keeps working inside bold text", () => {
+  const [bold] = emphasis("**see [page 43](https://example.org/43)**") as [
+    ReactElement<{ children: (string | ReactElement)[] }>,
+  ];
+  assert.equal(bold.type, "strong");
+  assert.equal((bold.props.children[1] as ReactElement).type, "a");
+});
+
+test("only a web address becomes a link", () => {
+  for (const text of [
+    "[open](javascript:alert(1))",
+    "[file](../documents/scan.jpg)",
+    "a [bracket] (and a note)",
+  ]) {
+    assert.equal(emphasis(text), text, text);
+  }
+});

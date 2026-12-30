@@ -141,6 +141,8 @@ const hebrew: Record<string, string> = {
   "Life story": "סיפור חיים",
   "Life events": "תחנות בחיים",
   "Identity uncertain": "הזיהוי בספק",
+  "Identity likely": "הזיהוי כמעט ודאי",
+  Likely: "כמעט ודאי",
   Uncertain: "לא ודאי",
   uncertain: "לא ודאי",
   "Other names": "שמות נוספים",

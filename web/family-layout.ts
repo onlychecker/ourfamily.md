@@ -1,5 +1,5 @@
 import type { Graph } from "../src/graph";
-import { tentative, label, relative } from "./common";
+import { doubt, label, relative } from "./common";
 
 type Link = Graph["relationships"][number];
 type Node = {
@@ -7,11 +7,12 @@ type Node = {
   x: number;
   y: number;
   tone: number;
-  via?: { id: string; label: string; weak: boolean };
+  via?: { id: string; label: string; weak: number };
 };
 type Line = {
   members: string[];
-  parts: { path: string; weak: boolean }[];
+  // How doubtful the connection is, as doubt() grades it. 0 draws a solid line.
+  parts: { path: string; weak: number }[];
   underpass?: number;
   tone: number;
 };
@@ -82,27 +83,27 @@ function align(row: Block[]) {
 // Labels are always relative to the highlighted person. Two people with
 // a child in common are not necessarily recorded as partners.
 export function kinship(g: Graph, id: string) {
-  const roles = new Map<string, { title: string; weak: boolean }>();
-  const parents = new Map<string, boolean>(),
-    children = new Map<string, boolean>();
+  const roles = new Map<string, { title: string; weak: number }>();
+  const parents = new Map<string, number>(),
+    children = new Map<string, number>();
   for (const r of g.relationships) {
     if (r.from !== id && r.to !== id) continue;
     const other = relative(r, id);
-    roles.set(other, { title: label(r, id), weak: tentative(r) });
+    roles.set(other, { title: label(r, id), weak: doubt(r) });
     if (r.kind === "parent")
-      (r.to === id ? parents : children).set(other, tentative(r));
+      (r.to === id ? parents : children).set(other, doubt(r));
   }
   for (const r of g.relationships) {
     if (r.kind !== "parent" || r.to === id || r.from === id) continue;
     if (parents.has(r.from) && !roles.has(r.to))
       roles.set(r.to, {
         title: "Sibling",
-        weak: tentative(r) || parents.get(r.from)!,
+        weak: Math.max(doubt(r), parents.get(r.from)!),
       });
     if (children.has(r.to) && !roles.has(r.from))
       roles.set(r.from, {
         title: "Co-parent",
-        weak: tentative(r) || children.get(r.to)!,
+        weak: Math.max(doubt(r), children.get(r.to)!),
       });
   }
   return roles;
@@ -312,7 +313,7 @@ export function layout(g: Graph, focus: string, phone = false) {
           positions.get(other)!.via = {
             id,
             label: label(r, other),
-            weak: tentative(r),
+            weak: doubt(r),
           };
       }
   }
@@ -349,7 +350,7 @@ function connect(
     lines.push({
       members,
       tone: a.tone,
-      parts: [{ path, weak: tentative(r) }],
+      parts: [{ path, weak: doubt(r) }],
     });
   }
   for (const [id, rels] of parents) {
@@ -408,8 +409,10 @@ function connect(
     const members = [...adults, ...children].map((n) => n.id);
     const parts: Line["parts"] = [];
     const top = adults[0].y;
-    const weak = (child: Node) => parents.get(child.id)!.some(tentative);
-    const uncertain = children.every(weak);
+    const weak = (child: Node) =>
+      Math.max(...parents.get(child.id)!.map(doubt));
+    // The shared line is as sure as the surest child it leads to.
+    const uncertain = Math.min(...children.map(weak));
     const startX = (adult: Node) => {
       const connections = joins.get(adult.id)!.toSorted((a, b) => a - b);
       return (
@@ -430,8 +433,14 @@ function connect(
       });
     } else {
       for (const adult of adults) {
-        const unproven = children.every((c) =>
-          parents.get(c.id)!.some((r) => r.from === adult.id && tentative(r)),
+        const unproven = Math.min(
+          ...children.map((c) =>
+            Math.max(
+              ...parents
+                .get(c.id)!
+                .map((r) => (r.from === adult.id ? doubt(r) : 0)),
+            ),
+          ),
         );
         parts.push({
           path: elbow(startX(adult), top + 44, x, join, join),

@@ -92,6 +92,18 @@ a {
   border-radius: 6px;
   position: relative;
 }
+/* A link inside a sentence reads as text, not as one of the buttons above. */
+.textLink {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border-radius: 2px;
+  font-size: inherit;
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
 button:disabled {
   opacity: 0.42;
   cursor: default;
@@ -1367,6 +1379,19 @@ summary:hover {
   border-top: 1px dashed var(--foil);
   width: 28px;
 }
+.treeLegend {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.treeLegend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.treeLegend i.likely {
+  border-top: 2px dotted var(--foil);
+}
 .lines {
   stroke: var(--thread);
   stroke-width: 1.25;
@@ -1796,6 +1821,10 @@ body:lang(he) {
     transparent 0 4px,
     #27413865 4px 5px
   );
+}
+.fanTree .treeLegend i.likely {
+  border: 1px solid var(--thin);
+  background: radial-gradient(#27413890 1px, transparent 1.5px) 0 0 / 5px 5px;
 }
 .fanNote {
   position: absolute;

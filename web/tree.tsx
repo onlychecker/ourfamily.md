@@ -32,7 +32,7 @@ import {
   Shrink,
 } from "lucide-react";
 
-import { years, Face, Props, tentative } from "./common";
+import { doubt, years, Face, Props, tentative } from "./common";
 import { layout, kinship } from "./family-layout";
 export { layout };
 function isShortScreen() {
@@ -283,6 +283,14 @@ export function Tree({
     if (e.pointerType === "touch") trace("");
   };
 
+  // What the marks on this view mean, for the key beside it.
+  const doubts = new Set<number>([
+    ...[...(chart?.sectors ?? []), ...(preview?.arcs ?? [])].map((s) =>
+      s.uncertain ? (s.likely ? 1 : 2) : 0,
+    ),
+    ...lines.flatMap((l) => l.parts.map((p) => p.weak)),
+    ...nodes.flatMap((n) => [n.via?.weak ?? 0, doubt(people.get(n.id)!)]),
+  ]);
   return (
     <section
       className={fan ? "tree fanTree" : "tree classicTree"}
@@ -600,7 +608,7 @@ export function Tree({
                     <path
                       key={j}
                       d={part.path}
-                      strokeDasharray={part.weak ? "5 6" : undefined}
+                      strokeDasharray={[undefined, "2 4", "5 6"][part.weak]}
                     />
                   ))}
                 </g>
@@ -632,7 +640,11 @@ export function Tree({
                     className={
                       "person" +
                       (id === focus ? " chosen" : "") +
-                      (tentative(p) ? (p.status === "likely" ? " likely" : " possible") : "")
+                      (tentative(p)
+                        ? p.status === "likely"
+                          ? " likely"
+                          : " possible"
+                        : "")
                     }
                     data-id={id}
                     onClick={() => pick("person", id)}
@@ -647,7 +659,11 @@ export function Tree({
                     {role ? (
                       <small className="kinship">
                         {ui(role.title)}
-                        {role.weak ? " ?" : ""}
+                        {role.weak === 1
+                          ? " · " + ui("likely")
+                          : role.weak
+                            ? " ?"
+                            : ""}
                       </small>
                     ) : (
                       <small dir="ltr" title={years(p)}>
@@ -665,7 +681,11 @@ export function Tree({
                       title={people.get(via.id)?.name}
                     >
                       <span>
-                        {via.weak ? "? " : ""}
+                        {via.weak === 1
+                          ? ui("likely") + " · "
+                          : via.weak
+                            ? "? "
+                            : ""}
                         {ui(via.label)} · <bdi>{people.get(via.id)?.name}</bdi>
                       </span>
                     </button>
@@ -686,13 +706,20 @@ export function Tree({
           {ui("Back to")} <bdi>{people.get(g.root!)?.name}</bdi>
         </button>
       )}
-      {(chart?.sectors.some((s) => s.uncertain) ||
-        preview?.arcs.some((s) => s.uncertain) ||
-        lines.some((l) => l.parts.some((p) => p.weak)) ||
-        nodes.some((n) => n.via?.weak || tentative(people.get(n.id)!))) && (
+      {(doubts.has(1) || doubts.has(2)) && (
         <div className="treeLegend">
-          <i />
-          {ui("Uncertain")}
+          {doubts.has(1) && (
+            <span>
+              <i className="likely" />
+              {ui("Likely")}
+            </span>
+          )}
+          {doubts.has(2) && (
+            <span>
+              <i />
+              {ui("Uncertain")}
+            </span>
+          )}
         </div>
       )}
     </section>

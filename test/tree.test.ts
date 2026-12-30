@@ -239,3 +239,21 @@ test("sibling links point back to the connected family regardless of input direc
   for (const id of ["first", "next", "last"])
     assert.equal(nodes.find((n) => n.id === id)?.via?.id, "paolo");
 });
+
+test("a likely connection is marked apart from a possible one", () => {
+  const graph = (status: "likely" | "possible" | "documented") => ({
+    ...sample,
+    relationships: sample.relationships.map((r) =>
+      r.from === "aldo" || r.to === "aldo" ? { ...r, status } : r,
+    ),
+  });
+  const marks = (status: "likely" | "possible" | "documented") =>
+    new Set(
+      layout(graph(status), "rosa").lines.flatMap((l) =>
+        l.parts.map((p) => p.weak),
+      ),
+    );
+  assert(marks("likely").has(1) && !marks("likely").has(2));
+  assert(marks("possible").has(2) && !marks("possible").has(1));
+  assert.deepEqual([...marks("documented")], [0]);
+});

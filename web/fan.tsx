@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import type { Graph, Person } from "../src/graph";
-import { file, rtl, tentative, years, type Props } from "./common";
+import { doubt, file, rtl, tentative, years, type Props } from "./common";
 import { ui } from "./language";
 
 const rad = Math.PI / 180;
@@ -21,6 +21,8 @@ type Sector = {
   end: number;
   color: string;
   uncertain: boolean;
+  // Uncertain, but nearly sure.
+  likely: boolean;
 };
 
 // Slots belong to paths, not identities. An ancestor shared by two branches
@@ -70,6 +72,7 @@ export function fanLayout(g: Graph, focus: string, portrait = false) {
           end: child.start + (i + 1) * angle,
           color,
           uncertain: tentative(r) || tentative(person),
+          likely: Math.max(doubt(r), doubt(person)) === 1,
         },
         new Set([...seen, r.from]),
         family,
@@ -87,6 +90,7 @@ export function fanLayout(g: Graph, focus: string, portrait = false) {
         end: spread,
         color: "var(--paper)",
         uncertain: tentative(root),
+        likely: doubt(root) === 1,
       },
       new Set([focus]),
       0,
@@ -333,6 +337,15 @@ export const Fan = memo(function Fan({
             strokeWidth="2"
           />
         </pattern>
+        <pattern
+          id="likelyLink"
+          patternUnits="userSpaceOnUse"
+          width="6"
+          height="6"
+          patternTransform="rotate(35)"
+        >
+          <circle cx="3" cy="3" r="1" fill="#274138" fillOpacity=".3" />
+        </pattern>
       </defs>
       {shown.map((s) => {
         const band = bands[s.depth - 3];
@@ -344,7 +357,7 @@ export const Fan = memo(function Fan({
         const name = [
           s.person.name,
           years(s.person),
-          s.uncertain ? ui("Uncertain") : "",
+          s.uncertain ? ui(s.likely ? "Likely" : "Uncertain") : "",
         ]
           .filter(Boolean)
           .join(", ");
@@ -395,7 +408,12 @@ export const Fan = memo(function Fan({
                   stroke={branch ? "var(--paper)" : undefined}
                   strokeWidth={branch ? 2 : undefined}
                 />
-                {s.uncertain && <path d={shape} fill="url(#uncertainLink)" />}
+                {s.uncertain && (
+                  <path
+                    d={shape}
+                    fill={s.likely ? "url(#likelyLink)" : "url(#uncertainLink)"}
+                  />
+                )}
               </>
             ) : (
               <>
